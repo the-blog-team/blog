@@ -1,0 +1,49 @@
+const path = require('path')
+const fs = require('fs')
+const express = require('express')
+const { postsPerPage } = require('./config/production.json')
+
+function fail(err) {
+  const line = `error: ${err.message || err.code}`
+  console.error(line)
+  const { LOG_DIR } = process.env
+  if (LOG_DIR) fs.appendFile(path.join(LOG_DIR, 'error.log'), `${new Date().toISOString().slice(0, 19)}Z ${line}\n`, () => {})
+}
+
+// The API without its port: server.js gives it the real database, a test gives it a stand-in.
+function createApp(db) {
+  const app = express()
+
+  app.use((req, res, next) => {
+    const start = Date.now()
+    if (app.locals.closing) res.set('Connection', 'close')
+    res.on('finish', () => console.log(`${req.method} ${req.originalUrl} ${res.statusCode} ${Date.now() - start}ms`))
+    next()
+  })
+
+  app.get('/health', async (req, res) => {
+    try {
+      await db.query('select 1')
+      res.send('ok\n')
+    } catch (err) {
+      fail(err)
+      res.status(503).send('database unavailable\n')
+    }
+  })
+
+  app.get('/api/posts', async (req, res) => {
+    try {
+      const { rows } = await db.query('select id, title, slug, published_at from posts order by published_at desc limit $1', [postsPerPage])
+      res.json(rows)
+    } catch (err) {
+      fail(err)
+      res.status(500).json({ error: 'internal error' })
+    }
+  })
+
+  app.get('/api/slow', (req, res) => setTimeout(() => res.send('done after 5s\n'), 5000))
+
+  return app
+}
+
+module.exports = { createApp, fail }
