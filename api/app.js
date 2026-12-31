@@ -5,7 +5,7 @@ const { firstWords } = require('./lib/first-words')
 const { minutesToRead } = require('./lib/minutes')
 const { postsPerPage, logLevel } = require('./config/production.json')
 
-const { LOG_LEVEL = logLevel } = process.env
+const { LOG_LEVEL = logLevel, SITE_URL } = process.env
 
 function fail(err) {
   const line = `error: ${err.message || err.code}`
@@ -45,7 +45,7 @@ function createApp(db) {
     try {
       const { rows } = await db.query('select id, title, slug, body, published_at from posts order by published_at desc limit $1', [postsPerPage])
       debug(`${rows.length} posts from the database in ${Date.now() - start}ms`)
-      res.json(rows.map(({ body, ...post }) => ({ ...post, minutes: minutesToRead(body), summary: firstWords(body) })))
+      res.json(rows.map(({ body, ...post }) => ({ ...post, url: `${SITE_URL}/posts/${post.slug}`, minutes: minutesToRead(body), summary: firstWords(body) })))
     } catch (err) {
       fail(err)
       res.status(500).json({ error: 'internal error' })

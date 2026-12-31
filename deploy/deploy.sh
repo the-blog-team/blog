@@ -1,14 +1,14 @@
 #!/bin/bash
 # Puts one image in one environment, and waits until its readers are on it:
 #   deploy/deploy.sh sha256:57a2...
-# The environment says where, and with which settings: REGISTRY, RESOURCE_GROUP, APP, LOG_LEVEL.
+# The environment says where, and with which settings: REGISTRY, RESOURCE_GROUP, APP, LOG_LEVEL, SITE_URL.
 set -euo pipefail
 digest=$1
 
 echo "$APP: asking for $digest"
 az containerapp update --resource-group "$RESOURCE_GROUP" --name "$APP" \
   --image "$REGISTRY.azurecr.io/blog-api@$digest" \
-  --set-env-vars "LOG_LEVEL=$LOG_LEVEL" \
+  --set-env-vars "LOG_LEVEL=$LOG_LEVEL" "SITE_URL=$SITE_URL" \
   --output none
 
 # The old version keeps the readers until the new one answers 200 in /health.
