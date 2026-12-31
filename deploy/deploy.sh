@@ -4,6 +4,7 @@
 # The environment says where, and with which settings: REGISTRY, RESOURCE_GROUP, APP, LOG_LEVEL, SITE_URL.
 set -euo pipefail
 digest=$1
+: "${LOG_LEVEL:?is not set in this environment}" "${SITE_URL:?is not set in this environment}"
 
 echo "$APP: asking for $digest"
 az containerapp update --resource-group "$RESOURCE_GROUP" --name "$APP" \
