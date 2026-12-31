@@ -66,6 +66,8 @@ function createApp(db) {
 
   app.get('/api/slow', (req, res) => setTimeout(() => res.send('done after 5s\n'), 5000))
 
+  app.use((req, res) => res.status(404).json({ error: 'no such page' }))
+
   return app
 }
 
