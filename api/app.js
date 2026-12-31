@@ -5,7 +5,7 @@ const { firstWords } = require('./lib/first-words')
 const { minutesToRead } = require('./lib/minutes')
 const { postsPerPage, logLevel } = require('./config/production.json')
 
-const { LOG_LEVEL = logLevel, SITE_URL, COMMIT = 'unknown' } = process.env
+const { LOG_LEVEL = logLevel, POSTS_PER_PAGE = postsPerPage, SITE_URL, COMMIT = 'unknown' } = process.env
 
 function fail(err) {
   const line = `error: ${err.message || err.code}`
@@ -44,7 +44,7 @@ function createApp(db) {
   app.get('/api/posts', async (req, res) => {
     const start = Date.now()
     try {
-      const { rows } = await db.query('select id, title, slug, body, published_at from posts order by published_at desc limit $1', [postsPerPage])
+      const { rows } = await db.query('select id, title, slug, body, published_at from posts order by published_at desc limit $1', [Number(POSTS_PER_PAGE)])
       debug(`${rows.length} posts from the database in ${Date.now() - start}ms`)
       res.json(rows.map(({ body, ...post }) => ({ ...post, url: `${SITE_URL}/posts/${post.slug}`, minutes: minutesToRead(body), summary: firstWords(body) })))
     } catch (err) {

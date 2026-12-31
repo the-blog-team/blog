@@ -24,6 +24,7 @@ A merge to `main` is a release. The pipeline copies the image it has just tested
 | --- | --- |
 | `APP`, `RESOURCE_GROUP`, `API_URL` | where the API runs, and its address |
 | `LOG_LEVEL` | `debug` in staging, `info` in production |
+| `POSTS_PER_PAGE` | how many posts the list has, if not the 20 of `api/config/production.json` |
 | `SITE_URL` | where readers open the blog |
 
 A new setting goes in both environments before the merge that needs it.
