@@ -7,6 +7,22 @@ permissions:
 jobs:
   api:
     runs-on: ubuntu-24.04
+    services:
+      db:
+        image: postgres:16
+        env:
+          POSTGRES_USER: blog
+          POSTGRES_PASSWORD: only-for-this-job
+          POSTGRES_DB: blog
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U blog -d blog"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+    env:
+      DATABASE_URL: postgres://blog:only-for-this-job@localhost:5432/blog
     defaults:
       run:
         working-directory: api
@@ -18,3 +34,6 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm test
+      - name: Load the seed posts
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f ../db/seed.sql
+      - run: npm run test:integration
