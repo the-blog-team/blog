@@ -32,3 +32,5 @@ A new setting goes in both environments before the merge that needs it.
 Before production, the run stops and asks a person. The summary of `staging` says which commit readers have now (every answer carries it, in the header `Blog-Commit`) and what this release adds to it.
 
 In production the new version starts next to the old one. `deploy/canary.sh` checks it on an address of its own, gives it one reader in ten and watches both for two minutes (`deploy/watch.sh`). If more than 1 answer in 100 of the new one is bad, everybody goes back to the old one and the run ends in red.
+
+To go back, run the workflow "Roll back" from `main` with the digest of the version you want: `gh workflow run rollback.yml -f digest=sha256:…`. It does not touch the database.
