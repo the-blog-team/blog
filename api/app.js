@@ -5,7 +5,7 @@ const { firstWords } = require('./lib/first-words')
 const { minutesToRead } = require('./lib/minutes')
 const { postsPerPage, logLevel } = require('./config/production.json')
 
-const { LOG_LEVEL = logLevel, SITE_URL } = process.env
+const { LOG_LEVEL = logLevel, SITE_URL, COMMIT = 'unknown' } = process.env
 
 function fail(err) {
   const line = `error: ${err.message || err.code}`
@@ -25,6 +25,7 @@ function createApp(db) {
 
   app.use((req, res, next) => {
     const start = Date.now()
+    res.set('Blog-Commit', COMMIT)
     if (app.locals.closing) res.set('Connection', 'close')
     res.on('finish', () => console.log(`${req.method} ${req.originalUrl} ${res.statusCode} ${Date.now() - start}ms`))
     next()
