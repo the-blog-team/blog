@@ -1,7 +1,7 @@
 #!/bin/bash
 # Gives production back to a version that already ran in it:
 #   deploy/rollback.sh sha256:57a2...
-# It builds nothing and copies nothing: that version is still in the app, turned off, with the settings it had.
+# It builds nothing and copies nothing: that version is still in the app, on or off, with the settings it had.
 set -euo pipefail
 digest=$1
 app=(--resource-group "$RESOURCE_GROUP" --name "$APP")
@@ -12,7 +12,8 @@ back=$(az containerapp revision list "${app[@]}" --all --query "[?ends_with(prop
 [ "$back" != "$now" ] || { echo "$APP: readers are already on $back"; exit 0; }
 
 echo "$APP: from $now to $back"
-az containerapp revision activate "${app[@]}" --revision "$back" --output none
+on=$(az containerapp revision show "${app[@]}" --revision "$back" --query properties.active --output tsv)
+[ "$on" = true ] || az containerapp revision activate "${app[@]}" --revision "$back" --output none
 for _ in {1..60}; do
   state=$(az containerapp revision show "${app[@]}" --revision "$back" --query properties.runningState --output tsv)
   [[ $state != Running* ]] || break
