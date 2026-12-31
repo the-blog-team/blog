@@ -1,6 +1,6 @@
 # blog
 
-A small blog: a front end in React (`web/`), an API in Express (`api/`) and a PostgreSQL database (`db/`).
+A small blog in three parts: a front end in React (`web/`), an API in Express (`api/`) and a PostgreSQL database (`db/`).
 
 ## Run it
 
