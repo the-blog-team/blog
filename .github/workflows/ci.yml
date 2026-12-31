@@ -55,6 +55,11 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: npm run build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web
+          path: web/dist
+          if-no-files-found: error
 
   image:
     needs: [api, web]
@@ -67,6 +72,10 @@ jobs:
       IMAGE: ghcr.io/the-blog-team/blog-api
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: web
+          path: web/dist
       - name: Build the image
         run: |
           docker build api \
