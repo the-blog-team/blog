@@ -2,7 +2,7 @@ const path = require('path')
 const fs = require('fs')
 const express = require('express')
 const { firstWords } = require('./lib/first-words')
-const { readingTime } = require('./lib/reading-time')
+const { minutesToRead } = require('./lib/minutes')
 const { postsPerPage } = require('./config/production.json')
 
 function fail(err) {
@@ -36,7 +36,7 @@ function createApp(db) {
   app.get('/api/posts', async (req, res) => {
     try {
       const { rows } = await db.query('select id, title, slug, body, published_at from posts order by published_at desc limit $1', [postsPerPage])
-      res.json(rows.map(({ body, ...post }) => ({ ...post, minutes: readingTime(body), summary: firstWords(body) })))
+      res.json(rows.map(({ body, ...post }) => ({ ...post, minutes: minutesToRead(body), summary: firstWords(body) })))
     } catch (err) {
       fail(err)
       res.status(500).json({ error: 'internal error' })
