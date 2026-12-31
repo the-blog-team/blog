@@ -9,8 +9,18 @@ service=(--cluster "$CLUSTER" --service "$SERVICE")
 
 old=$(aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" --query 'services[0].taskDefinition' --output text)
 echo "$SERVICE: from ${old##*/} to $version"
+newest() { aws ecs list-service-deployments "${service[@]}" --query 'serviceDeployments[0].serviceDeploymentArn' --output text; }
+before=$(newest)
 aws ecs update-service "${service[@]}" --task-definition "$version" --deployment-configuration "file://$plan" --output json > /dev/null
-release=$(aws ecs list-service-deployments "${service[@]}" --query 'serviceDeployments[0].serviceDeploymentArn' --output text)
+
+# ECS takes some seconds to write the new release in its list. Until then the newest one is the release before.
+release=$before
+for _ in {1..30}; do
+  [ "$release" = "$before" ] || break
+  sleep 2
+  release=$(newest)
+done
+[ "$release" != "$before" ] || { echo "$SERVICE: ECS did not start a release" >&2; exit 1; }
 
 said=
 while true; do
