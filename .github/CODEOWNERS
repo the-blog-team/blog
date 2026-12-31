@@ -1,0 +1,4 @@
+# Who has to look at a change. The last line that matches wins.
+*           @the-blog-team/developers
+/db/        @the-blog-team/database
+/.github/   @the-blog-team/platform
