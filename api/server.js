@@ -5,7 +5,7 @@ const { version } = require('./package.json')
 
 require('dns').setDefaultResultOrder('ipv4first') // "localhost" means 127.0.0.1 before ::1
 
-const { PORT = 3000, DATABASE_URL, REDIS_URL = 'redis://localhost:6379' } = process.env
+const { PORT = 3000, DATABASE_URL, REDIS_URL } = process.env
 
 const db = new Pool({ connectionString: DATABASE_URL })
 const app = createApp(db)
@@ -24,7 +24,7 @@ function pingRedis() {
 const server = app.listen(PORT, () => {
   console.log(`blog-api ${version} listening on :${PORT}, log level ${LOG_LEVEL}`)
   db.query('select 1').then(() => console.log('database ok'), fail)
-  pingRedis().then(() => console.log('redis ok'), fail)
+  if (REDIS_URL) pingRedis().then(() => console.log('redis ok'), fail)
 })
 db.on('error', fail)
 
