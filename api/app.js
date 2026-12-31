@@ -1,7 +1,9 @@
+const crypto = require('crypto')
 const path = require('path')
 const fs = require('fs')
 const express = require('express')
 const { firstWords } = require('./lib/first-words')
+const { isOn } = require('./lib/flags')
 const { minutesToRead } = require('./lib/minutes')
 const { postsPerPage, logLevel } = require('./config/production.json')
 
@@ -62,6 +64,20 @@ function createApp(db) {
     } catch (err) {
       fail(err)
       res.status(500).json({ error: 'internal error' })
+    }
+  })
+
+  // What is on for this reader. A cookie with a number that means nothing else keeps the answer the same on every visit.
+  app.get('/api/flags', async (req, res) => {
+    const reader = /(?:^|; )reader=([\w-]+)/.exec(req.get('cookie'))?.[1] ?? crypto.randomUUID()
+    res.cookie('reader', reader, { httpOnly: true, sameSite: 'lax', maxAge: 365 * 24 * 3600 * 1000 })
+    res.set('Cache-Control', 'no-store')
+    try {
+      const { rows } = await db.query('select name, percent from flags')
+      res.json(Object.fromEntries(rows.map((flag) => [flag.name, isOn(flag.name, flag.percent, reader)])))
+    } catch (err) {
+      fail(err)
+      res.json({}) // nobody could say, so everything new stays off
     }
   })
 
