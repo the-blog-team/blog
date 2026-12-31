@@ -207,10 +207,14 @@ jobs:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: See how it answers before
+        run: ./deploy/watch.sh "$API_URL" 30
       - name: Deploy the image
         run: ./deploy/deploy.sh "${IMAGE#*@}"
       - name: Ask it as a reader would
         run: ./deploy/smoke.sh "$API_URL"
+      - name: Watch how it answers after
+        run: ./deploy/watch.sh "$API_URL" 120 "$GITHUB_SHA"
 
   all-green:
     needs: [api, web, image]
