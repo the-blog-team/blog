@@ -155,6 +155,29 @@ jobs:
             echo "Built from $(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$IMAGE")"
           } >> "$GITHUB_STEP_SUMMARY"
 
+  quarantine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: node --test "test/quarantine/*.test.js"
+
+  what-needs-says:
+    needs: [api, quarantine]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: echo '${{ toJSON(needs) }}'
+
   all-green:
     needs: [api, web, image]
     if: always()

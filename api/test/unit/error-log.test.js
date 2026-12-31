@@ -13,6 +13,7 @@ const quarantine = { todo: 'fails at random, Ana, until January 14' }
 test('an error leaves its line in error.log, with the time', quarantine, async () => {
   process.env.LOG_DIR = await mkdtemp(path.join(os.tmpdir(), 'blog-'))
   const db = { query: async () => { throw new Error('connection refused') } }
+  await wait(1950 - (Date.now() % 1000)) // start at the end of a second
   const server = createApp(db).listen(0)
   await fetch(`http://localhost:${server.address().port}/api/posts`)
   server.close()
