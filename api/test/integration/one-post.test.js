@@ -15,3 +15,9 @@ test('a post that does not exist answers 404', () =>
     const { status } = await get('/api/posts/nothing-here')
     assert.equal(status, 404)
   }))
+
+test('each post says which one comes next', () =>
+  withBlog(async ({ get }) => {
+    const { body } = await get('/api/posts/slow-tuesday')
+    assert.deepEqual(body.next, { title: 'Backups you have actually restored', slug: 'restored-backups' })
+  }))
