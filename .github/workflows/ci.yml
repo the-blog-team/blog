@@ -18,7 +18,7 @@ jobs:
           fetch-depth: 2
       - id: look
         run: |
-          git diff --name-only HEAD^1 HEAD
+          git diff --name-only HEAD^2 HEAD^3
           if git diff --quiet HEAD^1 HEAD -- api; then echo api=false; else echo api=true; fi >> "$GITHUB_OUTPUT"
 
   api:
