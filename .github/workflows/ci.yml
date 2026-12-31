@@ -42,8 +42,22 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f ../db/seed.sql
       - run: npm run test:integration
 
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build
+
   image:
-    needs: api
+    needs: [api, web]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
