@@ -45,6 +45,8 @@ jobs:
       - run: npm test
       - name: Load the seed posts
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f ../db/seed.sql
+      - name: Change its tables as a release would
+        run: node migrate.js
       - run: npm run test:integration
       - name: Write the summary
         if: ${{ !cancelled() }}
