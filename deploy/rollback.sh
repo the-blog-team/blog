@@ -19,5 +19,8 @@ for _ in {1..60}; do
   sleep 2
 done
 echo "$APP: $back is $state"
+
+# It worked once, with the tables of that day. Ask it with the ones of today, on its own address, before it gets anybody.
+./deploy/smoke.sh "https://$(az containerapp revision show "${app[@]}" --revision "$back" --query properties.fqdn --output tsv)"
 az containerapp ingress traffic set "${app[@]}" --revision-weight "$now=0" "$back=100" --output none
 echo "$APP: readers are on $back"

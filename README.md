@@ -37,4 +37,4 @@ Before production, the run stops and asks a person. The summary of `staging` say
 
 In production the new version starts next to the old one. `deploy/canary.sh` checks it on an address of its own, gives it one reader in ten and watches both for two minutes (`deploy/watch.sh`). If more than 1 answer in 100 of the new one is bad, everybody goes back to the old one and the run ends in red.
 
-To go back, run the workflow "Roll back" from `main` with the digest of the version you want: `gh workflow run rollback.yml -f digest=sha256:…`. It does not touch the database.
+To go back, run the workflow "Roll back" from `main` with the digest of the version you want: `gh workflow run rollback.yml -f digest=sha256:…`. It does not touch the database, so it asks that version first: one from before a change of the tables may not work any more, and then the readers stay where they are.
