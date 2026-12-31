@@ -149,3 +149,16 @@ jobs:
             echo
             echo "Built from $(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$IMAGE")"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  all-green:
+    needs: [api, web, image]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every job before this one passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "api, web, image: $RESULTS"
+          [ "$RESULTS" = 'success success success' ]
