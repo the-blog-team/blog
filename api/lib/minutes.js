@@ -5,3 +5,5 @@ function minutesToRead(text) {
 }
 
 module.exports = { minutesToRead }
+
+module.exports.broken =
