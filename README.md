@@ -6,6 +6,7 @@ A small blog: a front end in React (`web/`), an API in Express (`api/`) and a Po
 
 ```shell
 cp .env.example .env
+(cd web && npm ci && npm run build)
 docker compose up -d --build
 ```
 
