@@ -14,7 +14,7 @@ Then open http://localhost:8080.
 
 ## Change the tables
 
-Each change is a numbered file in `api/migrations/`. `node migrate.js` runs the ones a database has not had yet, before the new version of the API starts. The version that is still running has to work with the result.
+Each change is a numbered file in `api/migrations/`. `node migrate.js` runs the ones a database has not had yet, before the new version of the API starts. The version that is still running has to work with the result. In a release that is `deploy/migrate.sh`, in each environment: if a file fails, the release stops there and nothing else changes.
 
 ## Check it
 
