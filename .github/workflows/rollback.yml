@@ -10,6 +10,9 @@ on:
 permissions:
   contents: read
 
+env:
+  AZURE_CORE_ONLY_SHOW_ERRORS: true # az says a lot that nobody reads
+
 jobs:
   production:
     runs-on: ubuntu-24.04
