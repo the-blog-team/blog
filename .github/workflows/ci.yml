@@ -41,3 +41,43 @@ jobs:
       - name: Load the seed posts
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f ../db/seed.sql
       - run: npm run test:integration
+
+  image:
+    needs: api
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/the-blog-team/blog-api
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the image
+        run: |
+          docker build api \
+            --tag "$IMAGE:$GITHUB_SHA" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA"
+      - name: Start the whole blog with it
+        run: |
+          docker tag "$IMAGE:$GITHUB_SHA" blog-api:dev
+          cp .env.example .env
+          docker compose up -d --no-build --wait
+      - name: Ask the blog as a reader would
+        run: ./test.stack.sh
+      - name: Show what the services said
+        if: failure()
+        run: docker compose logs
+      - name: Sign in to the registry
+        if: github.ref == 'refs/heads/main'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push the image
+        if: github.ref == 'refs/heads/main'
+        run: |
+          docker push "$IMAGE:$GITHUB_SHA"
+          docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$GITHUB_SHA"
