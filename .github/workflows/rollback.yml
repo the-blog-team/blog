@@ -1,0 +1,39 @@
+name: Roll back
+run-name: Roll back to ${{ inputs.digest }}
+on:
+  workflow_dispatch:
+    inputs:
+      digest:
+        description: 'The image to go back to, sha256:…  Each release says in its log which one it replaced.'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  production:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: ${{ vars.API_URL }}/api/posts
+    concurrency: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      RESOURCE_GROUP: ${{ vars.RESOURCE_GROUP }}
+      APP: ${{ vars.APP }}
+      API_URL: ${{ vars.API_URL }}
+      DIGEST: ${{ inputs.digest }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Give production back to that version
+        run: ./deploy/rollback.sh "$DIGEST"
+      - name: Ask it as a reader would
+        run: ./deploy/smoke.sh "$API_URL"
