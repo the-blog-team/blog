@@ -10,7 +10,8 @@ run=$(az containerapp job start "${job[@]}" --image "$REGISTRY.azurecr.io/blog-a
   --container-name migrate --cpu 0.25 --memory 0.5Gi --env-vars DATABASE_URL=secretref:database-url --query name --output tsv)
 echo "$APP: changing the tables, $run"
 for _ in {1..60}; do
-  status=$(az containerapp job execution show "${job[@]}" --job-execution-name "$run" --query properties.status --output tsv)
+  status=$(az containerapp job execution show "${job[@]}" --job-execution-name "$run" --query properties.status --output tsv) ||
+    status=Running # Azure did not answer: the job goes on without us, so ask again
   [ "$status" = Running ] || break
   sleep 3
 done
