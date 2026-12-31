@@ -47,7 +47,7 @@ function createApp(db) {
     try {
       const { rows } = await db.query('select id, title, slug, body, published_at from posts where slug = $1', [req.params.slug])
       if (rows.length === 0) return res.status(404).json({ error: 'no such post' })
-      res.json({ ...rows[0], minutes: readingTime(rows[0].body) })
+      res.json({ ...rows[0], minutes: minutesToRead(rows[0].body) })
     } catch (err) {
       fail(err)
       res.status(500).json({ error: 'internal error' })
