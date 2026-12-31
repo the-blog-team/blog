@@ -19,3 +19,11 @@ In `api/`: `npm ci`, `npm run lint` and `npm test`. The tests in `test/integrati
 ## Release it
 
 A merge to `main` is a release. The pipeline copies the image it has just tested to the registry next to the services, by its digest, and `deploy/deploy.sh` puts it in staging. If `deploy/smoke.sh` is happy there, production gets the same digest. What is different between the two is in the repository's environments, not in the image.
+
+| Each environment sets | For |
+| --- | --- |
+| `APP`, `RESOURCE_GROUP`, `API_URL` | where the API runs, and its address |
+| `LOG_LEVEL` | `debug` in staging, `info` in production |
+| `SITE_URL` | where readers open the blog |
+
+A new setting goes in both environments before the merge that needs it.
