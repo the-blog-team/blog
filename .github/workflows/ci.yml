@@ -150,6 +150,7 @@ jobs:
       APP: ${{ vars.APP }}
       API_URL: ${{ vars.API_URL }}
       LOG_LEVEL: ${{ vars.LOG_LEVEL }}
+      POSTS_PER_PAGE: ${{ vars.POSTS_PER_PAGE }}
       SITE_URL: ${{ vars.SITE_URL }}
     steps:
       - uses: actions/checkout@v7
@@ -197,6 +198,7 @@ jobs:
       APP: ${{ vars.APP }}
       API_URL: ${{ vars.API_URL }}
       LOG_LEVEL: ${{ vars.LOG_LEVEL }}
+      POSTS_PER_PAGE: ${{ vars.POSTS_PER_PAGE }}
       SITE_URL: ${{ vars.SITE_URL }}
     steps:
       - uses: actions/checkout@v7
