@@ -45,7 +45,7 @@ function createApp(db) {
   app.get('/api/posts', async (req, res) => {
     const start = Date.now()
     try {
-      const { rows } = await db.query('select id, title, slug, body, published_at from posts order by published_at desc limit $1', [listLength])
+      const { rows } = await db.query('select id, title, slug, body, published as published_at from posts order by published desc limit $1', [listLength])
       debug(`${rows.length} posts from the database in ${Date.now() - start}ms`)
       res.json(rows.map(({ body, ...post }) => ({ ...post, url: `${SITE_URL}/posts/${post.slug}`, minutes: minutesToRead(body), summary: firstWords(body) })))
     } catch (err) {
@@ -56,7 +56,7 @@ function createApp(db) {
 
   app.get('/api/posts/:slug', async (req, res) => {
     try {
-      const { rows } = await db.query('select id, title, slug, body, published_at from posts where slug = $1', [req.params.slug])
+      const { rows } = await db.query('select id, title, slug, body, published as published_at from posts where slug = $1', [req.params.slug])
       if (rows.length === 0) return res.status(404).json({ error: 'no such post' })
       res.json({ ...rows[0], minutes: minutesToRead(rows[0].body) })
     } catch (err) {
@@ -71,7 +71,7 @@ function createApp(db) {
     if (!PUBLISH_TOKEN || req.get('authorization') !== `Bearer ${PUBLISH_TOKEN}`) return res.status(401).json({ error: 'not allowed' })
     try {
       const { title, slug, body } = req.body
-      const { rows } = await db.query('insert into posts (title, slug, body, published_at, published) values ($1, $2, $3, now(), now()) returning id, slug, published_at', [title, slug, body])
+      const { rows } = await db.query('insert into posts (title, slug, body, published_at, published) values ($1, $2, $3, now(), now()) returning id, slug, published as published_at', [title, slug, body])
       res.status(201).json(rows[0])
     } catch (err) {
       fail(err)
