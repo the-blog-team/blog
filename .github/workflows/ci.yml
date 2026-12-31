@@ -129,31 +129,77 @@ jobs:
           docker push "$IMAGE:$GITHUB_SHA"
           echo "image=$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$GITHUB_SHA")" >> "$GITHUB_OUTPUT"
 
-  published:
+  staging:
     needs: image
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 15
+    environment:
+      name: staging
+      url: ${{ vars.API_URL }}/api/posts
+    concurrency: staging
     permissions:
+      contents: read
       packages: read
+      id-token: write
     env:
       IMAGE: ${{ needs.image.outputs.image }}
+      REGISTRY: ${{ secrets.REGISTRY }}
+      RESOURCE_GROUP: ${{ vars.RESOURCE_GROUP }}
+      APP: ${{ vars.APP }}
+      API_URL: ${{ vars.API_URL }}
+      LOG_LEVEL: ${{ vars.LOG_LEVEL }}
     steps:
+      - uses: actions/checkout@v7
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
       - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Pull exactly that image
-        run: docker pull "$IMAGE"
-      - name: Say which image it is
+      - name: Copy the image next to the services
         run: |
-          {
-            echo '### The image of this commit'
-            echo "\`$IMAGE\`"
-            echo
-            echo "Built from $(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$IMAGE")"
-          } >> "$GITHUB_STEP_SUMMARY"
+          az acr login --name "$REGISTRY"
+          skopeo copy --preserve-digests "docker://$IMAGE" "docker://$REGISTRY.azurecr.io/blog-api:$GITHUB_SHA"
+      - name: Deploy the image
+        run: ./deploy/deploy.sh "${IMAGE#*@}"
+      - name: Ask it as a reader would
+        run: ./deploy/smoke.sh "$API_URL"
+
+  production:
+    needs: [image, staging]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: ${{ vars.API_URL }}/api/posts
+    concurrency: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      IMAGE: ${{ needs.image.outputs.image }}
+      REGISTRY: ${{ secrets.REGISTRY }}
+      RESOURCE_GROUP: ${{ vars.RESOURCE_GROUP }}
+      APP: ${{ vars.APP }}
+      API_URL: ${{ vars.API_URL }}
+      LOG_LEVEL: ${{ vars.LOG_LEVEL }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Deploy the image
+        run: ./deploy/deploy.sh "${IMAGE#*@}"
+      - name: Ask it as a reader would
+        run: ./deploy/smoke.sh "$API_URL"
 
   all-green:
     needs: [api, web, image]

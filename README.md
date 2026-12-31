@@ -15,3 +15,7 @@ Then open http://localhost:8080.
 ## Check it
 
 In `api/`: `npm ci`, `npm run lint` and `npm test`. The tests in `test/integration` need a database with the seed posts, in `DATABASE_URL`. The pipeline (`.github/workflows/ci.yml`) runs all of them on the last commit of every pull request.
+
+## Release it
+
+A merge to `main` is a release. The pipeline copies the image it has just tested to the registry next to the services, by its digest, and `deploy/deploy.sh` puts it in staging. If `deploy/smoke.sh` is happy there, production gets the same digest. What is different between the two is in the repository's environments, not in the image.

@@ -1,0 +1,10 @@
+#!/bin/bash
+# Asks a deployed API for what a reader needs:  deploy/smoke.sh https://...
+set -euo pipefail
+url=$1
+ask() { curl -fsS --max-time 10 --retry 5 --retry-delay 2 --retry-all-errors "$url$1"; }
+
+[ "$(ask /health)" = 'ok' ]
+echo 'ok: it can do its work'
+ask /api/posts | jq -e 'all(.[]; .title != "" and .minutes >= 1)'
+echo 'ok: the posts come with their title and their minutes'
