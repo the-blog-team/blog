@@ -8,7 +8,25 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.look.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - name: Is there anything here besides text
+        id: look
+        run: |
+          git diff --name-only HEAD^1 | tee changed.txt
+          if grep -qv '\.md$' changed.txt; then code=true; else code=false; fi
+          echo "code=$code" | tee -a "$GITHUB_OUTPUT"
+
   api:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     services:
@@ -59,6 +77,8 @@ jobs:
           retention-days: 14
 
   web:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:
@@ -151,14 +171,21 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   all-green:
-    needs: [api, web, image]
+    needs: [changes, api, web, image]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Every job before this one passed
+      - name: Every job that had to run passed
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          CHANGES: ${{ needs.changes.result }}
+          CODE: ${{ needs.changes.outputs.code }}
+          RESULTS: ${{ needs.api.result }} ${{ needs.web.result }} ${{ needs.image.result }}
         run: |
-          echo "api, web, image: $RESULTS"
-          [ "$RESULTS" = 'success success success' ]
+          echo "changes: $CHANGES, code: $CODE; api, web, image: $RESULTS"
+          [ "$CHANGES" = success ]
+          if [ "$CODE" = true ]; then
+            [ "$RESULTS" = 'success success success' ]
+          else
+            [ "$RESULTS" = 'skipped skipped skipped' ]
+          fi
