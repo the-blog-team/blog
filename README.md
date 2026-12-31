@@ -27,3 +27,5 @@ A merge to `main` is a release. The pipeline copies the image it has just tested
 | `SITE_URL` | where readers open the blog |
 
 A new setting goes in both environments before the merge that needs it.
+
+Before production, the run stops and asks a person. The summary of `staging` says which commit readers have now (every answer carries it, in the header `Blog-Commit`) and what this release adds to it.
