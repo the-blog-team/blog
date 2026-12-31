@@ -84,6 +84,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+    outputs:
+      image: ${{ steps.push.outputs.image }}
     env:
       IMAGE: ghcr.io/the-blog-team/blog-api
     steps:
@@ -116,7 +118,34 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Push the image
+        id: push
         if: github.ref == 'refs/heads/main'
         run: |
           docker push "$IMAGE:$GITHUB_SHA"
-          docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$GITHUB_SHA"
+          echo "image=$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$GITHUB_SHA")" >> "$GITHUB_OUTPUT"
+
+  published:
+    needs: image
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      packages: read
+    env:
+      IMAGE: ${{ needs.image.outputs.image }}
+    steps:
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Pull exactly that image
+        run: docker pull "$IMAGE"
+      - name: Say which image it is
+        run: |
+          {
+            echo '### The image of this commit'
+            echo "\`$IMAGE\`"
+            echo
+            echo "Built from $(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$IMAGE")"
+          } >> "$GITHUB_STEP_SUMMARY"
