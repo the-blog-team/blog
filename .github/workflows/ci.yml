@@ -20,7 +20,8 @@ jobs:
       - name: Is there anything here besides text
         id: look
         run: |
-          git diff --name-only HEAD^1 | tee changed.txt
+          git diff --name-only HEAD^1 > changed.txt
+          cat changed.txt
           if grep -qv '\.md$' changed.txt; then code=true; else code=false; fi
           echo "code=$code" | tee -a "$GITHUB_OUTPUT"
 
