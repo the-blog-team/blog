@@ -26,7 +26,8 @@ A merge to `main` is a release. The pipeline copies the image it has just tested
 
 | Each environment sets | For |
 | --- | --- |
-| `APP`, `RESOURCE_GROUP`, `API_URL` | where the API runs, and its address |
+| `CLUSTER`, `SERVICE`, `API_URL` | where the API runs, and its address |
+| `DEPLOY_ROLE` | what the pipeline may be in AWS |
 | `LOG_LEVEL` | `debug` in staging, `info` in production |
 | `POSTS_PER_PAGE` | how many posts the list has, if not the 20 of `api/config/production.json` |
 | `SITE_URL` | where readers open the blog |
@@ -35,6 +36,6 @@ A new setting goes in both environments before the merge that needs it.
 
 Before production, the run stops and asks a person. The summary of `staging` says which commit readers have now (every answer carries it, in the header `Blog-Commit`) and what this release adds to it.
 
-In production the new version starts next to the old one. `deploy/canary.sh` checks it on an address of its own, gives it one reader in ten and watches both for two minutes (`deploy/watch.sh`). If more than 1 answer in 100 of the new one is bad, everybody goes back to the old one and the run ends in red.
+In production the new version starts next to the old one, and ECS moves the readers as `deploy/canary.json` says: it stops for `deploy/smoke.sh`, which asks the new version on a door of its own (`NEW_VERSION_URL`), gives it one reader in ten for five minutes, and then everybody. If the alarm `blog-api-errors` sounds meanwhile, ECS gives everybody back to the old one and the run ends in red.
 
-To go back, run the workflow "Roll back" from `main` with the digest of the version you want: `gh workflow run rollback.yml -f digest=sha256:…`. It does not touch the database, so it asks that version first: one from before a change of the tables may not work any more, and then the readers stay where they are.
+To go back, run the workflow "Roll back" from `main` with the version you want: `gh workflow run rollback.yml -f version=blog-api:…`. It does not touch the database, so it asks that version first: one from before a change of the tables may not work any more, and then the readers stay where they are.
