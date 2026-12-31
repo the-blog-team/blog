@@ -1,0 +1,12 @@
+{
+  "strategy": "BLUE_GREEN",
+  "bakeTimeInMinutes": 0,
+  "alarms": { "alarmNames": [], "enable": false, "rollback": false },
+  "lifecycleHooks": [
+    {
+      "targetType": "PAUSE",
+      "lifecycleStages": ["POST_TEST_TRAFFIC_SHIFT"],
+      "timeoutConfiguration": { "timeoutInMinutes": 5, "action": "ROLLBACK" }
+    }
+  ]
+}

@@ -1,17 +1,14 @@
 name: Roll back
-run-name: Roll back to ${{ inputs.digest }}
+run-name: Roll back to ${{ inputs.version }}
 on:
   workflow_dispatch:
     inputs:
-      digest:
-        description: 'The image to go back to, sha256:…  Each release says in its log which one it replaced.'
+      version:
+        description: 'The version to go back to, blog-api:…  Each release says in its log which one it replaced.'
         required: true
 
 permissions:
   contents: read
-
-env:
-  AZURE_CORE_ONLY_SHOW_ERRORS: true # az says a lot that nobody reads
 
 jobs:
   production:
@@ -25,18 +22,21 @@ jobs:
       contents: read
       id-token: write
     env:
-      RESOURCE_GROUP: ${{ vars.RESOURCE_GROUP }}
-      APP: ${{ vars.APP }}
+      ACCOUNT: ${{ secrets.AWS_ACCOUNT_ID }}
+      CLUSTER: ${{ vars.CLUSTER }}
+      SERVICE: ${{ vars.SERVICE }}
       API_URL: ${{ vars.API_URL }}
-      DIGEST: ${{ inputs.digest }}
+      NEW_VERSION_URL: ${{ vars.NEW_VERSION_URL }}
+      VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@v7
-      - uses: azure/login@v3
+      - name: Keep the account out of the log
+        run: echo "::add-mask::$ACCOUNT"
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/${{ vars.DEPLOY_ROLE }}
+          aws-region: us-east-2
       - name: Give production back to that version
-        run: ./deploy/rollback.sh "$DIGEST"
+        run: ./deploy/release.sh "$VERSION" deploy/at-once.json
       - name: Ask it as a reader would
         run: ./deploy/smoke.sh "$API_URL"

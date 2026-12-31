@@ -1,0 +1,13 @@
+{
+  "strategy": "CANARY",
+  "canaryConfiguration": { "canaryPercent": 10, "canaryBakeTimeInMinutes": 5 },
+  "bakeTimeInMinutes": 2,
+  "alarms": { "alarmNames": ["blog-api-errors"], "enable": true, "rollback": true },
+  "lifecycleHooks": [
+    {
+      "targetType": "PAUSE",
+      "lifecycleStages": ["POST_TEST_TRAFFIC_SHIFT"],
+      "timeoutConfiguration": { "timeoutInMinutes": 5, "action": "ROLLBACK" }
+    }
+  ]
+}

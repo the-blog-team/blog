@@ -7,9 +7,6 @@ on:
 permissions:
   contents: read
 
-env:
-  AZURE_CORE_ONLY_SHOW_ERRORS: true # az says a lot that nobody reads
-
 # A new commit in a pull request stops the run of the one before. Runs of main always finish.
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
@@ -150,9 +147,10 @@ jobs:
       id-token: write
     env:
       IMAGE: ${{ needs.image.outputs.image }}
-      REGISTRY: ${{ secrets.REGISTRY }}
-      RESOURCE_GROUP: ${{ vars.RESOURCE_GROUP }}
-      APP: ${{ vars.APP }}
+      ACCOUNT: ${{ secrets.AWS_ACCOUNT_ID }}
+      REGISTRY: ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.us-east-2.amazonaws.com
+      CLUSTER: ${{ vars.CLUSTER }}
+      SERVICE: ${{ vars.SERVICE }}
       API_URL: ${{ vars.API_URL }}
       LOG_LEVEL: ${{ vars.LOG_LEVEL }}
       POSTS_PER_PAGE: ${{ vars.POSTS_PER_PAGE }}
@@ -161,24 +159,28 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # the whole history, to compare with what production runs
-      - uses: azure/login@v3
+      - name: Keep the account out of the log
+        run: echo "::add-mask::$ACCOUNT"
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/${{ vars.DEPLOY_ROLE }}
+          aws-region: us-east-2
       - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: aws-actions/amazon-ecr-login@v2
       - name: Copy the image next to the services
+        run: skopeo copy --preserve-digests "docker://$IMAGE" "docker://$REGISTRY/blog-api:$GITHUB_SHA"
+      - name: Write down the new version
         run: |
-          az acr login --name "$REGISTRY"
-          skopeo copy --preserve-digests "docker://$IMAGE" "docker://$REGISTRY.azurecr.io/blog-api:$GITHUB_SHA"
+          version=$(./deploy/register.sh "${IMAGE#*@}")
+          echo "VERSION=$version" | tee -a "$GITHUB_ENV"
       - name: Change the tables, before the new version starts
-        run: ./deploy/migrate.sh "${IMAGE#*@}"
-      - name: Deploy the image
-        run: ./deploy/deploy.sh "${IMAGE#*@}"
+        run: ./deploy/migrate.sh "$VERSION"
+      - name: Deploy it
+        run: ./deploy/deploy.sh "$VERSION"
       - name: Ask it as a reader would
         run: ./deploy/smoke.sh "$API_URL"
       - name: Say what production would get
@@ -190,7 +192,7 @@ jobs:
     needs: [image, staging]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     environment:
       name: production
       url: ${{ vars.API_URL }}/api/posts
@@ -200,24 +202,32 @@ jobs:
       id-token: write
     env:
       IMAGE: ${{ needs.image.outputs.image }}
-      REGISTRY: ${{ secrets.REGISTRY }}
-      RESOURCE_GROUP: ${{ vars.RESOURCE_GROUP }}
-      APP: ${{ vars.APP }}
+      ACCOUNT: ${{ secrets.AWS_ACCOUNT_ID }}
+      REGISTRY: ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.us-east-2.amazonaws.com
+      CLUSTER: ${{ vars.CLUSTER }}
+      SERVICE: ${{ vars.SERVICE }}
       API_URL: ${{ vars.API_URL }}
       LOG_LEVEL: ${{ vars.LOG_LEVEL }}
       POSTS_PER_PAGE: ${{ vars.POSTS_PER_PAGE }}
       SITE_URL: ${{ vars.SITE_URL }}
     steps:
       - uses: actions/checkout@v7
-      - uses: azure/login@v3
+      - name: Keep the account out of the log
+        run: echo "::add-mask::$ACCOUNT"
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/${{ vars.DEPLOY_ROLE }}
+          aws-region: us-east-2
+      - name: Write down the new version
+        run: |
+          version=$(./deploy/register.sh "${IMAGE#*@}")
+          echo "VERSION=$version" | tee -a "$GITHUB_ENV"
       - name: Change the tables, before the new version starts
-        run: ./deploy/migrate.sh "${IMAGE#*@}"
+        run: ./deploy/migrate.sh "$VERSION"
       - name: Give it to one reader in ten, and then to everybody
-        run: ./deploy/canary.sh "${IMAGE#*@}" "$GITHUB_SHA"
+        run: ./deploy/release.sh "$VERSION" deploy/canary.json
+        env:
+          NEW_VERSION_URL: ${{ vars.NEW_VERSION_URL }}
 
   all-green:
     needs: [api, web, image]

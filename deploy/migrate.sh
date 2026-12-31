@@ -1,22 +1,17 @@
 #!/bin/bash
-# Changes the tables of one environment, with the numbered files inside the image that is about to go in:
-#   deploy/migrate.sh sha256:57a2...
-# It is a job that runs once next to the API, with the same secret, while the old version goes on answering. If it fails, the deploy does not start.
+# Changes the tables of one environment, with the numbered files inside the version that is about to go in:
+#   deploy/migrate.sh blog-api:12
+# It runs once next to the API, with the same secret, while the old version goes on answering. If it fails, the deploy does not start.
 set -euo pipefail
-digest=$1
-job=(--resource-group "$RESOURCE_GROUP" --name "$APP-migrate")
+version=$1
+network=$(aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" --query 'services[0].networkConfiguration' --output json)
 
-run=$(az containerapp job start "${job[@]}" --image "$REGISTRY.azurecr.io/blog-api@$digest" --command node migrate.js \
-  --container-name migrate --cpu 0.25 --memory 0.5Gi --env-vars DATABASE_URL=secretref:database-url --query name --output tsv)
-echo "$APP: changing the tables, $run"
-for _ in {1..60}; do
-  status=$(az containerapp job execution show "${job[@]}" --job-execution-name "$run" --query properties.status --output tsv) ||
-    status=Running # Azure did not answer: the job goes on without us, so ask again
-  [ "$status" = Running ] || break
-  sleep 3
-done
+task=$(aws ecs run-task --cluster "$CLUSTER" --task-definition "$version" --launch-type FARGATE --network-configuration "$network" \
+  --overrides '{"containerOverrides": [{"name": "blog-api", "command": ["node", "migrate.js"]}]}' --query 'tasks[0].taskArn' --output text)
+echo "$SERVICE: changing the tables with $version"
+aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$task"
 
-az extension add --name containerapp --only-show-errors # what reads the log of a job
-az containerapp job logs show "${job[@]}" --execution "$run" --container migrate --format text | grep -oE '(stdout|stderr) F .*' | cut -d' ' -f3- || true
-echo "$APP: $status"
-[ "$status" = Succeeded ]
+aws logs get-log-events --log-group-name "/ecs/$SERVICE" --log-stream-name "ecs/blog-api/${task##*/}" --start-from-head --query 'events[].message' --output json | jq -r '.[]'
+code=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$task" --query 'tasks[0].containers[0].exitCode' --output text)
+echo "$SERVICE: it ended with $code"
+[ "$code" = 0 ]
