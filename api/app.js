@@ -3,13 +3,20 @@ const fs = require('fs')
 const express = require('express')
 const { firstWords } = require('./lib/first-words')
 const { minutesToRead } = require('./lib/minutes')
-const { postsPerPage } = require('./config/production.json')
+const { postsPerPage, logLevel } = require('./config/production.json')
+
+const { LOG_LEVEL = logLevel } = process.env
 
 function fail(err) {
   const line = `error: ${err.message || err.code}`
   console.error(line)
   const { LOG_DIR } = process.env
   if (LOG_DIR) fs.appendFile(path.join(LOG_DIR, 'error.log'), `${new Date().toISOString().slice(0, 19)}Z ${line}\n`, () => {})
+}
+
+// One line more for whoever is looking for a problem: only where LOG_LEVEL is debug.
+function debug(line) {
+  if (LOG_LEVEL === 'debug') console.log(`debug: ${line}`)
 }
 
 // The API without its port: server.js gives it the real database, a test gives it a stand-in.
@@ -34,8 +41,10 @@ function createApp(db) {
   })
 
   app.get('/api/posts', async (req, res) => {
+    const start = Date.now()
     try {
       const { rows } = await db.query('select id, title, slug, body, published_at from posts order by published_at desc limit $1', [postsPerPage])
+      debug(`${rows.length} posts from the database in ${Date.now() - start}ms`)
       res.json(rows.map(({ body, ...post }) => ({ ...post, minutes: minutesToRead(body), summary: firstWords(body) })))
     } catch (err) {
       fail(err)
@@ -59,4 +68,4 @@ function createApp(db) {
   return app
 }
 
-module.exports = { createApp, fail }
+module.exports = { createApp, fail, LOG_LEVEL }

@@ -1,6 +1,6 @@
 const net = require('net')
 const { Pool } = require('pg')
-const { createApp, fail } = require('./app')
+const { createApp, fail, LOG_LEVEL } = require('./app')
 const { version } = require('./package.json')
 
 require('dns').setDefaultResultOrder('ipv4first') // "localhost" means 127.0.0.1 before ::1
@@ -22,7 +22,7 @@ function pingRedis() {
 }
 
 const server = app.listen(PORT, () => {
-  console.log(`blog-api ${version} listening on :${PORT}`)
+  console.log(`blog-api ${version} listening on :${PORT}, log level ${LOG_LEVEL}`)
   db.query('select 1').then(() => console.log('database ok'), fail)
   pingRedis().then(() => console.log('redis ok'), fail)
 })
