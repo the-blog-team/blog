@@ -41,6 +41,22 @@ jobs:
       - name: Load the seed posts
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f ../db/seed.sql
       - run: npm run test:integration
+      - name: Write the summary
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            echo '### Tests of the API'
+            echo '| Kind | Tests | Failed |'
+            echo '| --- | --- | --- |'
+            echo "| unit | $(grep -c '<testcase' report-unit.xml) | $(grep -c '<failure' report-unit.xml) |"
+            echo "| integration | $(grep -c '<testcase' report-integration.xml) | $(grep -c '<failure' report-integration.xml) |"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: test-reports
+          path: api/report-*.xml
+          retention-days: 14
 
   web:
     runs-on: ubuntu-24.04
