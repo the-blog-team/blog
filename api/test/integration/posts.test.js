@@ -11,7 +11,7 @@ test('/api/posts gives the five posts of the seed, the newest first', () =>
 
 test('the list stops at twenty posts', () =>
   withBlog(async ({ db, get }) => {
-    await db.query("insert into posts (title, slug, body, published_at) select 'Post ' || n, 'post-' || n, 'Text', now() from generate_series(1, 30) n")
+    await db.query("insert into posts (title, slug, body, published_at, published) select 'Post ' || n, 'post-' || n, 'Text', now(), now() from generate_series(1, 30) n")
     const { body } = await get('/api/posts')
     assert.equal(body.length, 20)
   }))

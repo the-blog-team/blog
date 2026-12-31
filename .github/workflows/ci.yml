@@ -45,6 +45,8 @@ jobs:
       - run: npm test
       - name: Load the seed posts
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f ../db/seed.sql
+      - name: Change its tables as a release would
+        run: node migrate.js
       - run: npm run test:integration
       - name: Write the summary
         if: ${{ !cancelled() }}
@@ -170,6 +172,8 @@ jobs:
         run: |
           az acr login --name "$REGISTRY"
           skopeo copy --preserve-digests "docker://$IMAGE" "docker://$REGISTRY.azurecr.io/blog-api:$GITHUB_SHA"
+      - name: Change the tables, before the new version starts
+        run: ./deploy/migrate.sh "${IMAGE#*@}"
       - name: Deploy the image
         run: ./deploy/deploy.sh "${IMAGE#*@}"
       - name: Ask it as a reader would
@@ -207,6 +211,8 @@ jobs:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Change the tables, before the new version starts
+        run: ./deploy/migrate.sh "${IMAGE#*@}"
       - name: Give it to one reader in ten, and then to everybody
         run: ./deploy/canary.sh "${IMAGE#*@}" "$GITHUB_SHA"
 

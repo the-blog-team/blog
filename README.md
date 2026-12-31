@@ -12,9 +12,13 @@ docker compose up -d --build
 
 Then open http://localhost:8080.
 
+## Change the tables
+
+Each change is a numbered file in `api/migrations/`. `node migrate.js` runs the ones a database has not had yet, before the new version of the API starts. The version that is still running has to work with the result. In a release that is `deploy/migrate.sh`, in each environment: if a file fails, the release stops there and nothing else changes.
+
 ## Check it
 
-In `api/`: `npm ci`, `npm run lint` and `npm test`. The tests in `test/integration` need a database with the seed posts, in `DATABASE_URL`. The pipeline (`.github/workflows/ci.yml`) runs all of them on the last commit of every pull request.
+In `api/`: `npm ci`, `npm run lint` and `npm test`. The tests in `test/integration` need a database with the seed posts and the migrations, in `DATABASE_URL`. The pipeline (`.github/workflows/ci.yml`) runs all of them on the last commit of every pull request.
 
 ## Release it
 
