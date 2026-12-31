@@ -14,4 +14,4 @@ Then open http://localhost:8080.
 
 ## Check it
 
-In `api/`: `npm ci`, `npm run lint` and `npm test`. The tests in `test/integration` need a database with the seed posts, in `DATABASE_URL`. The pipeline (`.github/workflows/ci.yml`) runs all of them on every pull request.
+In `api/`: `npm ci`, `npm run lint` and `npm test`. The tests in `test/integration` need a database with the seed posts, in `DATABASE_URL`. The pipeline (`.github/workflows/ci.yml`) runs all of them on the last commit of every pull request.
