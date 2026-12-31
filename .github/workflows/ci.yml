@@ -152,6 +152,7 @@ jobs:
 
   all-green:
     needs: [api, web, image]
+    if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
