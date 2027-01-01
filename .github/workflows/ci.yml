@@ -134,7 +134,7 @@ jobs:
 
   staging:
     needs: image
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && vars.DEPLOY_TO == 'aws'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment:
@@ -190,7 +190,7 @@ jobs:
 
   production:
     needs: [image, staging]
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && vars.DEPLOY_TO == 'aws'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     environment:
