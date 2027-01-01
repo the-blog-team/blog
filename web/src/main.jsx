@@ -3,12 +3,11 @@ import { createRoot } from 'react-dom/client'
 
 function Blog() {
   const [posts, setPosts] = useState([])
-  const [page, setPage] = useState(1)
   useEffect(() => {
-    fetch(`/api/posts?page=${page}`)
+    fetch('/api/posts')
       .then((res) => res.json())
       .then(setPosts)
-  }, [page])
+  }, [])
   return (
     <main>
       <h1>The blog</h1>
@@ -19,8 +18,6 @@ function Blog() {
           </li>
         ))}
       </ul>
-      {page > 1 && <button onClick={() => setPage(page - 1)}>Newer posts</button>}
-      <button onClick={() => setPage(page + 1)}>Older posts</button>
     </main>
   )
 }
