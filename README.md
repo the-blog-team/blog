@@ -18,7 +18,7 @@ Each change is a numbered file in `api/migrations/`. `node migrate.js` runs the 
 
 ## Check it
 
-In `api/`: `npm ci`, `npm run lint` and `npm test`. The tests in `test/integration` need a database with the seed posts and the migrations, in `DATABASE_URL`. The pipeline (`.github/workflows/ci.yml`) runs all of them on the last commit of every pull request.
+In `api/`: `npm ci`, `npm run lint` and `npm test`. The tests in `test/integration` need a database with the seed posts and the migrations, in `DATABASE_URL`. In `web/`: `npm ci`, `npm run lint` and `npm run build`. The pipeline (`.github/workflows/ci.yml`) runs all of them on the last commit of every pull request. The steps that other projects repeat come from [pipelines](https://github.com/the-blog-team/pipelines).
 
 ## Release it
 
