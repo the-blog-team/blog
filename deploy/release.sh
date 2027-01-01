@@ -7,6 +7,13 @@ set -euo pipefail
 version=$1 plan=$2
 service=(--cluster "$CLUSTER" --service "$SERVICE")
 
+# If the alarm is already sounding when a release starts, ECS does not look at it again until the release is over.
+alarm=$(jq -r '.alarms.alarmNames[0] // empty' "$plan")
+if [ -n "$alarm" ] && [ "$(aws cloudwatch describe-alarms --alarm-names "$alarm" --query 'MetricAlarms[0].StateValue' --output text)" != OK ]; then
+  echo "$SERVICE: $alarm is not quiet, nobody would watch this release" >&2
+  exit 1
+fi
+
 old=$(aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" --query 'services[0].taskDefinition' --output text)
 echo "$SERVICE: from ${old##*/} to $version"
 newest() { aws ecs list-service-deployments "${service[@]}" --query 'serviceDeployments[0].serviceDeploymentArn' --output text; }
