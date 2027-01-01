@@ -49,7 +49,7 @@ function createApp(db) {
     const start = Date.now()
     const page = Math.max(1, Number(req.query.page) || 1)
     try {
-      const { rows } = await db.query('select id, title, slug, body, published as published_at from posts order by published desc limit $1 offset $2', [listLength, (page - 1) * postsPerPage])
+      const { rows } = await db.query('select id, title, slug, body, published as published_at from posts order by published desc limit $1 offset $2', [listLength, (page - 1) * listLength])
       debug(`${rows.length} posts from the database in ${Date.now() - start}ms`)
       res.json(rows.map(({ body, ...post }) => ({ ...post, url: `${SITE_URL}/posts/${post.slug}`, minutes: minutesToRead(body), summary: firstWords(body) })))
     } catch (err) {
