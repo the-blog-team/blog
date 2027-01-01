@@ -56,6 +56,16 @@ function createApp(db) {
     }
   })
 
+  app.get('/api/search', async (req, res) => {
+    try {
+      const { rows } = await db.query(`select title, slug from posts where title ilike '%${req.query.q}%' order by published desc`)
+      res.json(rows)
+    } catch (err) {
+      fail(err)
+      res.status(500).json({ error: 'internal error' })
+    }
+  })
+
   app.get('/api/posts/:slug', async (req, res) => {
     try {
       const { rows } = await db.query('select id, title, slug, body, published as published_at from posts where slug = $1', [req.params.slug])
