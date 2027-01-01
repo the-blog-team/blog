@@ -41,3 +41,5 @@ Before production, the run stops and asks a person. The summary of `staging` say
 In production the new version starts next to the old one, and ECS moves the readers as `deploy/canary.json` says: it stops for `deploy/smoke.sh`, which asks the new version on a door of its own (`NEW_VERSION_URL`), gives it one reader in ten for five minutes, and then everybody. If the alarm `blog-api-errors` sounds meanwhile, ECS gives everybody back to the old one and the run ends in red.
 
 To go back, run the workflow "Roll back" from `main` with the version you want: `gh workflow run rollback.yml -f version=blog-api:…`. It does not touch the database, so it asks that version first: one from before a change of the tables may not work any more, and then the readers stay where they are.
+
+Found a mistake? Open a pull request: no account of ours is needed.
