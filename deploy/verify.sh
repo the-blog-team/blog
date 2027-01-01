@@ -6,3 +6,4 @@ image=$1
 
 gh attestation verify "oci://$image" --repo the-blog-team/blog \
   --signer-workflow the-blog-team/blog/.github/workflows/ci.yml --source-ref refs/heads/main
+echo "$image: built by ci.yml from main, and signed"

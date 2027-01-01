@@ -19,3 +19,4 @@ updates:
     groups:
       packages:
         patterns: ['*']
+        update-types: [minor, patch] # a major one comes alone: it is a change to read
