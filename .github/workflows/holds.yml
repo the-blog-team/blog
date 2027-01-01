@@ -1,0 +1,27 @@
+name: Holds
+on:
+  pull_request:
+    types: [opened, edited]
+permissions:
+  contents: read
+jobs:
+  without-credentials:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: What a command of this job has at hand
+        run: |
+          echo "git signs in to GitHub by itself: $(git config --includes --get-regexp 'extraheader' | cut -d' ' -f1 | head -1)"
+          echo "A change pushed to a new branch: $(git push --dry-run origin HEAD:refs/heads/try/nothing 2>&1 | tail -1)"
+          echo "Its memory can be opened with sudo: $(sudo test -r "/proc/$(pgrep -f Runner.Worker | head -1)/mem" && echo yes || echo no)"
+  env-pasted:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Say which change this is
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: echo "Checking ${{ env.TITLE }}"
