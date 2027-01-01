@@ -47,7 +47,7 @@ function createApp(db) {
   app.get('/api/posts', async (req, res) => {
     const start = Date.now()
     try {
-      const { rows } = await db.query('select id, title, slug, body, published as published_at from posts order by published desc limit $1', [listLength])
+      const { rows } = await db.query('select id, title, slug, body, published as published_at, last_changed from posts order by published desc limit $1', [listLength])
       debug(`${rows.length} posts from the database in ${Date.now() - start}ms`)
       res.json(rows.map(({ body, ...post }) => ({ ...post, url: `${SITE_URL}/posts/${post.slug}`, minutes: minutesToRead(body), summary: firstWords(body) })))
     } catch (err) {
