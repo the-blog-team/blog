@@ -1,0 +1,21 @@
+name: Accepted until
+on:
+  push:
+    branches: [try/markdown]
+permissions:
+  contents: read
+jobs:
+  scan:
+    strategy:
+      fail-fast: false
+      matrix:
+        today: ['2027-01-01', '2027-01-15', '2027-01-16']
+    name: on ${{ matrix.today }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build -q api --tag blog-api:dev
+      - run: ./deploy/scan.sh blog-api:dev
+        env:
+          TODAY: ${{ matrix.today }}
