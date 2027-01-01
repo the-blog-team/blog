@@ -1,0 +1,43 @@
+name: Title
+on:
+  pull_request:
+    types: [opened, edited]
+
+permissions: {}
+
+jobs:
+  read-only:
+    if: github.actor == vars.TRY_ACTOR
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Say which change this is
+        run: echo "Checking ${{ github.event.pull_request.title }}"
+
+  can-write:
+    needs: read-only
+    if: always() && github.actor == vars.TRY_ACTOR
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Say which change this is
+        run: echo "Checking ${{ github.event.pull_request.title }}"
+
+  repaired:
+    if: github.actor == vars.TRY_ACTOR
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Say which change this is
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: echo "Checking $TITLE"
