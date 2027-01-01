@@ -34,6 +34,8 @@ A merge to `main` is a release. The pipeline copies the image it has just tested
 
 A new setting goes in both environments before the merge that needs it.
 
+The services are not always there: this is an example, and they are turned off when nobody looks. While the repository's variable `DEPLOY_TO` does not say `aws`, a merge only builds, tests and pushes the image, and the jobs `staging` and `production` are skipped. Until #51 the blog ran on Azure, and those files are in the commit `ac9c82f`.
+
 Before production, the run stops and asks a person. The summary of `staging` says which commit readers have now (every answer carries it, in the header `Blog-Commit`) and what this release adds to it.
 
 In production the new version starts next to the old one, and ECS moves the readers as `deploy/canary.json` says: it stops for `deploy/smoke.sh`, which asks the new version on a door of its own (`NEW_VERSION_URL`), gives it one reader in ten for five minutes, and then everybody. If the alarm `blog-api-errors` sounds meanwhile, ECS gives everybody back to the old one and the run ends in red.
